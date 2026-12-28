@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { useQuasar } from "quasar";
+import { useQuasar, type QScrollArea } from "quasar";
 import { useI18n } from "vue-i18n";
 import { desktop, errorMessage } from "../../services/desktop";
 import { newSession, transport, type ConnectionState, type TransportConfig } from "../../services/devices";
@@ -26,7 +26,7 @@ const sent = ref(0);
 const received = ref(0);
 const elapsed = ref(0);
 const start = ref<number | null>(null);
-const outputBox = ref<HTMLElement | null>(null);
+const outputBox = ref<QScrollArea | null>(null);
 const frames = ref<{ time: string; text?: string; data?: number[] }[]>([]);
 const serial = computed(() => config.mode === "serial");
 const isConnected = computed(() => state.value === "connected");
@@ -167,81 +167,83 @@ useTimedSend(() => autoSend.value && isConnected.value, () => Math.max(20, confi
 </script>
 
 <template>
-  <q-page class="app-page">
-    <div class="device-grid transport-grid">
-      <div class="panel-stack transport-stack">
-        <q-card flat bordered class="panel">
-          <q-card-section class="panel-body row items-center justify-between">
-            <h2 class="panel-heading q-ma-none">{{ t('connection') }}</h2>
-            <q-badge outline :color="isConnected ? 'positive' : state === 'connecting' ? 'primary' : 'grey-6'" :label="t(state)" />
+  <q-page padding class="column no-wrap">
+    <div class="device-page col">
+      <div class="device-stack">
+        <q-card flat bordered>
+          <q-card-section class="row items-center justify-between">
+            <h2 class="text-h6 q-ma-none">{{ t('connection') }}</h2>
+            <q-badge :color="isConnected ? 'positive' : state === 'connecting' ? 'primary' : 'grey-6'" :label="t(state)" />
           </q-card-section>
-          <q-separator inset />
-          <q-form class="panel-body q-gutter-y-md" @submit="connect">
+          <q-separator />
+          <q-form class="q-pa-md q-gutter-y-md" @submit="connect">
             <div>
-              <div class="app-muted q-mb-xs">{{ t('protocol') }}</div>
+              <div class="text-caption q-mb-xs">{{ t('protocol') }}</div>
               <q-btn-toggle v-model="config.mode" :options="protocolOptions" :disable="state !== 'idle'" unelevated no-caps
                 :aria-label="t('protocol')" />
             </div>
             <template v-if="serial">
-              <q-select v-model="config.portPath" outlined dense :options="ports" :label="t('selectSerial')" :disable="state !== 'idle'" />
-              <div class="serial-fields q-col-gutter-sm">
-                <q-select v-model="config.baudRate" outlined dense :options="baudRates" :label="t('baudRate')" :disable="state !== 'idle'" />
-                <q-select v-model="config.dataBits" outlined dense :options="[7, 8]" :label="t('dataBits')" :disable="state !== 'idle'" />
-                <q-select v-model="config.parity" outlined dense emit-value map-options :options="parityOptions" :label="t('parity')" :disable="state !== 'idle'" />
-                <q-select v-model="config.stopBits" outlined dense :options="[1, 2]" :label="t('stopBits')" :disable="state !== 'idle'" />
-                <q-select v-model="config.flowControl" outlined dense emit-value map-options :options="flowOptions" :label="t('flowControl')" :disable="state !== 'idle'" />
+              <q-select v-model="config.portPath" dense :options="ports" :label="t('selectSerial')" :disable="state !== 'idle'" />
+              <div class="field-grid">
+                <q-select v-model="config.baudRate" dense :options="baudRates" :label="t('baudRate')" :disable="state !== 'idle'" />
+                <q-select v-model="config.dataBits" dense :options="[7, 8]" :label="t('dataBits')" :disable="state !== 'idle'" />
+                <q-select v-model="config.parity" dense emit-value map-options :options="parityOptions" :label="t('parity')" :disable="state !== 'idle'" />
+                <q-select v-model="config.stopBits" dense :options="[1, 2]" :label="t('stopBits')" :disable="state !== 'idle'" />
+                <q-select v-model="config.flowControl" dense emit-value map-options :options="flowOptions" :label="t('flowControl')" :disable="state !== 'idle'" />
               </div>
             </template>
             <div v-else class="field-grid">
-              <q-input v-model="config.host" outlined dense :label="t('host')" placeholder="127.0.0.1" :disable="state !== 'idle'" />
-              <q-input v-model.number="config.tcpPort" outlined dense type="number" min="1" max="65535" :label="t('port')" :disable="state !== 'idle'" />
+              <q-input v-model="config.host" dense :label="t('host')" placeholder="127.0.0.1" :disable="state !== 'idle'" />
+              <q-input v-model.number="config.tcpPort" dense type="number" min="1" max="65535" :label="t('port')" :disable="state !== 'idle'" />
             </div>
             <div class="row q-gutter-sm">
-              <q-btn unelevated no-caps color="primary" icon="o_link" type="submit" :label="t('connect')" :loading="state === 'connecting'" :disable="isConnected" />
-              <q-btn outline no-caps :label="t('disconnect')" :disable="!isConnected" @click="disconnect" />
-              <q-btn v-if="serial" outline icon="o_refresh" :aria-label="t('refreshPorts')" :loading="refreshing" @click="refreshPorts" />
+              <q-btn no-caps color="primary" icon="link" type="submit" :label="t('connect')" :loading="state === 'connecting'" :disable="isConnected" />
+              <q-btn flat no-caps :label="t('disconnect')" :disable="!isConnected" @click="disconnect" />
+              <q-btn v-if="serial" outline icon="refresh" :aria-label="t('refreshPorts')" :loading="refreshing" @click="refreshPorts" />
             </div>
           </q-form>
         </q-card>
 
-        <q-card flat bordered class="panel panel-section">
-          <q-card-section class="panel-body"><h2 class="panel-heading q-ma-none">{{ t('send') }}</h2></q-card-section>
-          <q-separator inset />
-          <q-card-section class="panel-body panel-section col q-gutter-y-sm">
-            <q-input v-model="input" type="textarea" outlined class="mono flex-input" input-style="min-height: 120px"
+        <q-card flat bordered>
+          <q-card-section><h2 class="text-h6 q-ma-none">{{ t('send') }}</h2></q-card-section>
+          <q-separator />
+          <q-card-section class="q-gutter-y-sm">
+            <q-input v-model="input" type="textarea" rows="6"
               :placeholder="t(config.hexSend ? 'serialInput' : 'textInput')" :aria-label="t('textInput')" />
-            <div class="row items-center send-options">
+            <div class="row items-center q-gutter-sm">
               <div><q-checkbox v-model="config.hexSend" dense :label="t('hexSend')" /></div>
-              <div><q-select v-model="config.lineEnding" outlined dense emit-value map-options :options="endings"
-                :label="t('lineEnding')" :disable="config.hexSend" style="min-width: 95px" /></div>
-              <div><q-checkbox v-model="autoSend" dense :label="t('autoSend')" :disable="!isConnected" /></div>
-              <div><q-input v-model.number="config.sendInterval" outlined dense type="number" min="20"
-                suffix="ms" :aria-label="t('autoSend')" :disable="!autoSend" style="max-width: 100px" /></div>
+              <q-select v-model="config.lineEnding" dense emit-value map-options :options="endings"
+                :label="t('lineEnding')" :disable="config.hexSend" style="min-width: 100px" />
+              <div class="row items-center no-wrap">
+                <q-checkbox v-model="autoSend" dense :label="t('autoSend')" :disable="!isConnected" />
+                <q-input v-model.number="config.sendInterval" class="q-ml-sm" dense type="number" min="20"
+                  suffix="ms" :aria-label="t('autoSend')" :disable="!autoSend" style="max-width: 100px" />
+              </div>
             </div>
             <div class="row q-gutter-sm">
-              <q-btn unelevated no-caps color="primary" icon="o_send" :label="t('send')" :disable="!isConnected || !input" :loading="sending" @click="send" />
-              <q-btn outline no-caps :label="t('clear')" @click="input = ''" />
-              <q-btn outline no-caps icon="o_history" :label="t('history')" @click="showHistory = true" />
+              <q-btn no-caps color="primary" icon="send" :label="t('send')" :disable="!isConnected || !input" :loading="sending" @click="send" />
+              <q-btn flat no-caps :label="t('clear')" @click="input = ''" />
+              <q-btn flat no-caps icon="history" :label="t('history')" @click="showHistory = true" />
             </div>
           </q-card-section>
         </q-card>
       </div>
 
-      <q-card flat bordered class="panel panel-section">
-        <q-card-section class="panel-body row items-center justify-between q-gutter-y-sm">
-          <h2 class="panel-heading q-ma-none">{{ t('receive') }}</h2>
+      <q-card flat bordered class="column no-wrap">
+        <q-card-section class="row items-center justify-between q-gutter-y-sm">
+          <h2 class="text-h6 q-ma-none">{{ t('receive') }}</h2>
           <div class="row items-center q-gutter-sm">
-            <q-select v-model="config.display" outlined dense emit-value map-options :options="formatOptions" :aria-label="t('receive')" style="min-width: 125px" />
+            <q-select v-model="config.display" dense emit-value map-options :options="formatOptions" :aria-label="t('receive')" />
             <q-checkbox v-model="config.autoScroll" dense :label="t('autoScroll')" />
-            <q-btn flat round dense icon="o_delete" :aria-label="t('clear')" @click="frames = []" />
+            <q-btn flat round dense icon="delete" :aria-label="t('clear')" @click="frames = []" />
           </div>
         </q-card-section>
-        <q-separator inset />
-        <q-card-section class="panel-body panel-section col">
-          <div ref="outputBox" class="message-box col mono" role="log" :aria-label="t('receive')">
-            <pre class="log-content">{{ receiveText }}</pre>
-          </div>
-          <div class="row q-gutter-md app-muted q-mt-sm">
+        <q-separator />
+        <q-card-section class="col column no-wrap">
+          <q-scroll-area ref="outputBox" class="col device-log" role="log" :aria-label="t('receive')">
+            <pre class="log-content q-ma-none">{{ receiveText }}</pre>
+          </q-scroll-area>
+          <div class="row q-gutter-md text-caption q-mt-sm">
             <span>{{ t('sentBytes') }}：{{ sent }} {{ t('bytes') }}</span>
             <span>{{ t('receivedBytes') }}：{{ received }} {{ t('bytes') }}</span>
             <span>{{ t('connectionTime') }}：{{ duration }}</span>
@@ -252,15 +254,15 @@ useTimedSend(() => autoSend.value && isConnected.value, () => Math.max(20, confi
     </div>
 
     <q-dialog v-model="showHistory">
-      <q-card class="panel" style="width: 480px; max-width: 90vw">
+      <q-card style="width: 480px; max-width: 90vw">
         <q-card-section class="row justify-between items-center">
-          <div class="panel-heading">{{ t('history') }}</div><q-btn flat round dense icon="o_close" :aria-label="t('close')" v-close-popup />
+          <div class="text-h6">{{ t('history') }}</div><q-btn flat round dense icon="close" :aria-label="t('close')" v-close-popup />
         </q-card-section>
         <q-separator />
         <q-list separator style="max-height: 55vh; overflow: auto">
-          <q-item v-if="!history.length"><q-item-section class="app-muted">{{ t('noHistory') }}</q-item-section></q-item>
+          <q-item v-if="!history.length"><q-item-section class="text-caption">{{ t('noHistory') }}</q-item-section></q-item>
           <q-item v-for="(item, index) in history" :key="index" clickable v-close-popup @click="input = item.value; config.hexSend = item.hex">
-            <q-item-section><q-item-label lines="2" class="mono">{{ item.value }}</q-item-label>
+            <q-item-section><q-item-label lines="2" class="log-content">{{ item.value }}</q-item-label>
               <q-item-label caption>{{ new Date(item.time).toLocaleTimeString() }} · {{ item.hex ? 'HEX' : t('text') }}</q-item-label>
             </q-item-section>
           </q-item>
@@ -269,17 +271,3 @@ useTimedSend(() => autoSend.value && isConnected.value, () => Math.max(20, confi
     </q-dialog>
   </q-page>
 </template>
-
-<style scoped>
-.transport-grid { grid-template-columns: minmax(380px, 2fr) minmax(0, 3fr); }
-.transport-stack { grid-template-rows: minmax(max-content, 1fr) minmax(310px, 1fr); }
-.serial-fields { display: grid; grid-template-columns: minmax(78px, 1.65fr) repeat(4, minmax(55px, 1fr)); margin-left: 0; gap: 7px; }
-.serial-fields > * { padding-left: 0; }
-.message-box { contain: size; min-height: 210px; }
-.send-options { gap: 8px; }
-@media (max-width: 1050px) {
-  .transport-grid { grid-template-columns: minmax(330px, 1.1fr) minmax(0, 1.2fr); }
-  .serial-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 760px) { .transport-grid { grid-template-columns: minmax(0, 1fr); } }
-</style>

@@ -35,7 +35,7 @@ SQLite 示例在应用数据目录的 `database/app.sqlite3` 中保存记录。�
 
 更新源使用当前仓库 `liautumn/tauri-vue` 的 GitHub Releases。请将 Tauri 更新签名公钥设为仓库变量 `TAURI_UPDATER_PUBLIC_KEY`，私钥及其口令分别存入 Actions Secrets `TAURI_SIGNING_PRIVATE_KEY` 与 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。公钥是密钥文件的内容。更新安装包须由同一把私钥签名。
 
-同步更新 `package.json`、`src-tauri/Cargo.toml` 和 `src-tauri/tauri.conf.json` 中的版本，然后推送匹配的 `v<版本>` 标签。发布工作流生成安装包、签名和 `latest.json`，并上传到 GitHub Releases 草稿。确认各平台构建成功后发布草稿。日常开发构建可以检查更新日志，签名更新流程使用发布构建。
+发布时只需更新 `package.json` 的 `version`，然后推送匹配的 `v<版本>` 标签。应用界面、Tauri 打包和发布工作流都读取这个版本。发布工作流生成安装包、签名和 `latest.json`，并上传到 GitHub Releases 草稿。确认各平台构建成功后发布草稿。日常开发构建可以检查更新日志，签名更新流程使用发布构建。
 
 ## 图标
 

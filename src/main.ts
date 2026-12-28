@@ -1,8 +1,7 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import { Quasar, Dialog, Notify } from "quasar";
-import materialOutlined from "quasar/icon-set/material-icons-outlined";
-import "@quasar/extras/material-icons-outlined/material-icons-outlined.css";
+import "@quasar/extras/material-icons/material-icons.css";
 import "quasar/dist/quasar.prod.css";
 import "./styles/app.css";
 import App from "./App.vue";
@@ -14,8 +13,7 @@ app.use(createPinia());
 app.use(i18n);
 app.use(Quasar, {
   plugins: { Dialog, Notify },
-  iconSet: materialOutlined,
-  config: { dark: "auto", brand: { primary: "#fa7517" } },
+  config: { dark: "auto" },
 });
 app.use(router);
 await router.isReady();

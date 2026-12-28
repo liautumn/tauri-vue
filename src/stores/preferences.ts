@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import { reactive, watch } from "vue";
 import { defaultLocale } from "../config/app";
 
-export const accentColors = ["#fa7517", "#625cea", "#2d66db", "#1bac9f", "#18bd58", "#e83e93", "#6b7280"];
+export const accentColors = ["#1976d2", "#26a69a", "#9c27b0", "#fa7517", "#21ba45", "#c10015", "#616161"];
 export const updateIntervals = { off: 0, "30m": 30, "1h": 60, "6h": 360, "24h": 1440 };
 export type UpdateInterval = keyof typeof updateIntervals;
 

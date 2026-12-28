@@ -1,27 +1,8 @@
 :root {
   --app-font-size: 14px;
-  --app-footer-toolbar-height: 32px;
-  --app-panel: #fff;
-  --app-background: #f3f4f6;
-  --app-muted: #5d6570;
-  --app-border: #d7dbe0;
-  --app-subtle: #f0f1f3;
   font-size: var(--app-font-size);
 }
-body {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-  font-size: var(--app-font-size);
-  color: #242933;
-}
-body.body--dark {
-  --app-panel: #151515;
-  --app-background: #0c0c0c;
-  --app-muted: #a7aab2;
-  --app-border: #404042;
-  --app-subtle: #252525;
-  color: #e5e9f2;
-  background: var(--app-background);
-}
+body { font-size: var(--app-font-size); }
 .startup {
   position: fixed;
   inset: 0;
@@ -30,41 +11,19 @@ body.body--dark {
   background: Canvas;
   color-scheme: light dark;
 }
-.app-panel { background: var(--app-panel); }
-.app-muted { color: var(--app-muted); }
-.app-header, .app-footer, .app-drawer { color: inherit; background: var(--app-panel); }
-.app-layout { background: var(--app-background); }
-.app-layout .q-drawer { background: var(--app-panel); }
-.app-nav .q-item__section--avatar { min-width: 32px; }
-.app-header .q-toolbar { min-height: 64px; padding-inline: 20px; }
-.app-footer .q-toolbar, .drawer-actions { min-height: var(--app-footer-toolbar-height); height: var(--app-footer-toolbar-height); }
-.app-footer .q-toolbar { padding-inline: 20px; }
-.app-footer { font-size: .875rem; }
-.app-brand { height: 64px; }
-.app-brand img { border-radius: 9px; }
-.app-brand strong { font-size: 1.08rem; }
-.app-page { padding: 16px 20px; display: flex; flex-direction: column; }
-.panel { background: var(--app-panel); border-color: var(--app-border); min-width: 0; }
-.panel-stack { display: grid; gap: 16px; min-width: 0; align-content: stretch; }
-.device-grid { flex: 1; display: grid; grid-template-columns: minmax(325px, 420px) minmax(0, 1fr); gap: 16px; }
-.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.panel-heading { font-size: 1.08rem; font-weight: 650; }
-.panel-body { padding: 16px 20px; }
-.panel-section { display: flex; flex-direction: column; min-height: 0; }
-.message-box {
-  min-height: 105px;
-  overflow: auto;
-  border: 1px solid var(--app-border);
-  border-radius: 5px;
-  padding: 12px;
+.device-page, .device-stack, .field-grid {
+  display: grid;
+  align-content: start;
+  gap: 16px;
 }
-.mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace; }
-.log-content { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.flex-input, .flex-input .q-field__inner, .flex-input .q-field__control { display: flex; flex: 1; }
-@media (max-width: 1040px) {
-  .app-page { padding: 14px; }
-  .device-grid { grid-template-columns: minmax(280px, 38%) minmax(0, 1fr); }
-}
-@media (max-width: 760px) {
-  .device-grid { grid-template-columns: minmax(0, 1fr); }
+.device-page > *, .device-stack > * { min-width: 0; }
+.device-log { min-height: 300px; }
+.field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.log-content { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (min-width: 1100px) {
+  .device-page {
+    grid-template-columns: minmax(330px, 1fr) minmax(0, 2fr);
+    align-content: stretch;
+  }
+  .log-stack { grid-template-rows: 1fr auto; }
 }

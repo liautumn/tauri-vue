@@ -24,7 +24,8 @@ const notifications = useNotifications();
 const updater = useUpdater();
 const settingsOpen = ref(false);
 const navigation = ref(true);
-const mobile = computed(() => q.screen.width < 930);
+const mobile = computed(() => q.screen.lt.md);
+const navigationLabel = computed(() => t((mobile.value ? !navigation.value : settings.mini) ? "expand" : "collapse"));
 const mini = computed(() => settings.mini && !mobile.value);
 const menu = computed(() => demos.filter((demo) => access.permits(demo.title)));
 const title = computed(() => t(String(route.meta.title ?? "home")));
@@ -57,6 +58,11 @@ watch(() => updater.phase, (phase) => {
   }
 });
 
+function toggleNavigation() {
+  if (mobile.value) navigation.value = !navigation.value;
+  else settings.mini = !settings.mini;
+}
+
 function showSettings() {
   settingsOpen.value = true;
   recordActivity("settings", "opened");
@@ -64,20 +70,22 @@ function showSettings() {
 </script>
 
 <template>
-  <q-layout view="lHh Lpr lFf" class="app-layout">
-    <q-header bordered class="app-header">
+  <q-layout view="lHh Lpr lFf">
+    <q-header elevated>
       <q-toolbar>
-        <q-btn v-if="mobile" flat round dense icon="o_menu" :aria-label="t('expand')" class="q-mr-sm" @click="navigation = !navigation" />
-        <q-toolbar-title class="q-pl-none">
-          <div class="app-muted" style="font-size: .86rem">{{ route.meta.section ? t(String(route.meta.section)) : t('workspace') }}</div>
-          <div class="text-weight-bold" style="font-size: 1.16rem">{{ title }}</div>
+        <q-btn flat round dense icon="menu" :aria-label="navigationLabel" @click="toggleNavigation">
+          <q-tooltip>{{ navigationLabel }}</q-tooltip>
+        </q-btn>
+        <q-toolbar-title>
+          <div class="text-caption">{{ route.meta.section ? t(String(route.meta.section)) : t('workspace') }}</div>
+          <div class="text-subtitle1">{{ title }}</div>
         </q-toolbar-title>
-        <q-btn flat round icon="o_notifications" :aria-label="t('notifications')">
+        <q-btn flat round icon="notifications" :aria-label="t('notifications')">
           <q-badge v-if="notifications.unread" color="primary" floating rounded :label="notifications.unread" />
           <q-menu anchor="bottom right" self="top right" @show="notifications.unread = 0">
             <q-list style="width: 310px; max-height: 420px; overflow: auto">
               <q-item-label header>{{ t('notifications') }}</q-item-label>
-              <q-item v-if="!notifications.items.length"><q-item-section class="app-muted">{{ t('noNotifications') }}</q-item-section></q-item>
+              <q-item v-if="!notifications.items.length"><q-item-section class="text-caption">{{ t('noNotifications') }}</q-item-section></q-item>
               <q-item v-for="item in notifications.items" :key="item.time + item.title">
                 <q-item-section>
                   <q-item-label>{{ item.title }}</q-item-label>
@@ -91,28 +99,28 @@ function showSettings() {
       </q-toolbar>
     </q-header>
 
-    <q-drawer v-model="navigation" :width="208" :mini-width="62" :mini="mini" :breakpoint="929"
-      :behavior="mobile ? 'mobile' : 'desktop'" bordered class="app-drawer">
+    <q-drawer v-model="navigation" :width="220" :mini="mini"
+      :behavior="mobile ? 'mobile' : 'desktop'" bordered>
       <div class="column no-wrap fit">
-        <q-item class="app-brand items-center">
-          <q-item-section avatar><q-avatar size="40px" square><img src="/logo.png" alt=""></q-avatar></q-item-section>
-          <q-item-section v-if="!mini">
-            <q-item-label><strong>{{ appName }}</strong></q-item-label>
-            <q-item-label caption>{{ t('workspace') }}</q-item-label>
-          </q-item-section>
-        </q-item>
+        <q-toolbar :class="mini && 'justify-center q-pa-none'">
+          <q-avatar size="36px"><img src="/logo.png" alt=""></q-avatar>
+          <q-toolbar-title v-if="!mini">
+            <div class="text-subtitle1">{{ appName }}</div>
+            <div class="text-caption">{{ t('workspace') }}</div>
+          </q-toolbar-title>
+        </q-toolbar>
         <q-separator />
         <q-scroll-area class="col">
-          <q-list class="app-nav q-pa-sm">
+          <q-list padding>
             <q-item exact to="/" :aria-label="t('home')">
-              <q-item-section avatar><q-icon name="o_home" /></q-item-section>
+              <q-item-section avatar><q-icon name="home" /></q-item-section>
               <q-item-section>{{ t('home') }}</q-item-section>
               <q-tooltip v-if="mini" anchor="center right" self="center left">{{ t('home') }}</q-tooltip>
             </q-item>
-            <q-expansion-item v-if="menu.length && !mini" default-opened icon="o_bookmarks" :label="t('demos')">
-              <q-item v-for="item in menu" :key="item.path" :to="item.path" class="q-pl-lg q-pr-sm">
+            <q-expansion-item v-if="menu.length && !mini" default-opened icon="bookmarks" :label="t('demos')">
+              <q-item v-for="item in menu" :key="item.path" :to="item.path" class="q-pl-lg">
                 <q-item-section avatar><q-icon :name="item.icon" /></q-item-section>
-                <q-item-section><q-item-label class="no-wrap">{{ t(item.title) }}</q-item-label></q-item-section>
+                <q-item-section><q-item-label lines="1">{{ t(item.title) }}</q-item-label></q-item-section>
               </q-item>
             </q-expansion-item>
             <template v-else>
@@ -124,10 +132,11 @@ function showSettings() {
           </q-list>
         </q-scroll-area>
         <q-separator />
-        <q-toolbar class="drawer-actions justify-evenly q-pa-none">
-          <q-btn flat dense no-caps icon="o_settings" :aria-label="t('settings')" :label="mini ? undefined : t('settings')" @click="showSettings" />
-          <q-btn v-if="!mobile" flat dense no-caps :icon="mini ? 'o_menu_open' : 'o_menu'" :aria-label="t(mini ? 'expand' : 'collapse')"
-            :label="mini ? undefined : t('collapse')" @click="settings.mini = !settings.mini" />
+        <q-toolbar :class="mini && 'justify-center q-pa-none'">
+          <q-btn flat :round="mini" dense no-caps icon="settings" :aria-label="t('settings')"
+            :label="mini ? undefined : t('settings')" @click="showSettings">
+            <q-tooltip v-if="mini" anchor="center right" self="center left">{{ t('settings') }}</q-tooltip>
+          </q-btn>
         </q-toolbar>
       </div>
     </q-drawer>
@@ -137,8 +146,8 @@ function showSettings() {
         <keep-alive><component :is="Component" /></keep-alive>
       </router-view>
     </q-page-container>
-    <q-footer bordered class="app-footer">
-      <q-toolbar class="justify-center"><span class="app-muted">tauri-vue ©2026 Created by autumn</span></q-toolbar>
+    <q-footer bordered :class="q.dark.isActive ? 'bg-dark' : 'bg-white text-dark'">
+      <q-toolbar class="justify-center"><span class="text-caption">tauri-vue ©2026 Created by autumn</span></q-toolbar>
     </q-footer>
     <SettingsDialog v-model="settingsOpen" />
   </q-layout>

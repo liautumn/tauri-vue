@@ -1,3 +1,4 @@
+import type { QScrollArea } from "quasar";
 import { computed, nextTick, onUnmounted, ref, watch, type Ref } from "vue";
 
 export const lineEndings = { none: "", cr: "\r", lf: "\n", crlf: "\r\n" };
@@ -23,10 +24,10 @@ export function useDeviceLog(limit = 200) {
   return { lines, log, append };
 }
 
-export function scrollAfterChange(target: Ref<HTMLElement | null>) {
+export function scrollAfterChange(target: Ref<QScrollArea | null>) {
   void nextTick(() => {
-    const element = target.value;
-    if (element) element.scrollTop = element.scrollHeight;
+    const area = target.value;
+    if (area) area.setScrollPosition("vertical", area.getScrollTarget().scrollHeight);
   });
 }
 

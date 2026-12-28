@@ -33,7 +33,6 @@ export const demoMessages = {
   refresh: ["刷新列表", "Refresh list"], add: ["新增", "Add"], edit: ["编辑", "Edit"],
   delete: ["删除", "Delete"], personName: ["姓名", "Name"], age: ["年龄", "Age"], email: ["邮箱", "Email"],
   createdAt: ["创建时间", "Created"], updatedAt: ["更新时间", "Updated"], actions: ["操作", "Actions"],
-  totalRows: ["共 {count} 条", "{count} records"], perPage: ["{count} 条/页", "{count} per page"],
   noRows: ["暂无数据", "No records"], save: ["保存", "Save"], required: ["此项必填", "Required"],
   invalid_user: ["请填写有效的姓名、年龄和邮箱", "Enter a valid name, age, and email"],
   duplicate_email: ["该邮箱已存在", "This email address already exists"], missing_user: ["该记录已不存在", "This record no longer exists"],

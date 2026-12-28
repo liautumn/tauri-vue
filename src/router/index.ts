@@ -2,10 +2,10 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import { useAccessStore } from "../stores/access";
 
 export const demos = [
-  { path: "/demos/serial-tcp-demo", title: "serialTcp", icon: "o_link", component: () => import("../views/demos/TransportView.vue") },
-  { path: "/demos/websocket-demo", title: "websocket", icon: "o_chat_bubble_outline", component: () => import("../views/demos/WebSocketView.vue") },
-  { path: "/demos/mqtt-demo", title: "mqtt", icon: "o_send", component: () => import("../views/demos/MqttView.vue") },
-  { path: "/demos/sqlite-demo", title: "sqlite", icon: "o_storage", component: () => import("../views/demos/SqliteView.vue") },
+  { path: "/demos/serial-tcp-demo", title: "serialTcp", icon: "link", component: () => import("../views/demos/TransportView.vue") },
+  { path: "/demos/websocket-demo", title: "websocket", icon: "chat_bubble_outline", component: () => import("../views/demos/WebSocketView.vue") },
+  { path: "/demos/mqtt-demo", title: "mqtt", icon: "send", component: () => import("../views/demos/MqttView.vue") },
+  { path: "/demos/sqlite-demo", title: "sqlite", icon: "storage", component: () => import("../views/demos/SqliteView.vue") },
 ] as const;
 
 export const router = createRouter({

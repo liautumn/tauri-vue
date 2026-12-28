@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
+import type { QScrollArea } from "quasar";
 import Socket from "@tauri-apps/plugin-websocket";
 import { desktop, errorMessage, recordActivity } from "../../services/desktop";
 import type { ConnectionState } from "../../services/devices";
@@ -15,8 +16,8 @@ const payload = ref("");
 const timed = ref(false);
 const clearOnReceive = ref(false);
 const paused = ref(false);
-const chatBox = ref<HTMLElement | null>(null);
-const debugBox = ref<HTMLElement | null>(null);
+const chatBox = ref<QScrollArea | null>(null);
+const debugBox = ref<QScrollArea | null>(null);
 const messages = useDeviceLog();
 const debug = useDeviceLog(120);
 const connected = computed(() => state.value === "connected");
@@ -123,81 +124,75 @@ onUnmounted(() => { void disconnect(); });
 </script>
 
 <template>
-  <q-page class="app-page">
-    <div class="device-grid">
-      <div class="panel-stack ws-left">
-        <q-card flat bordered class="panel">
-          <q-card-section class="panel-body row justify-between items-center">
-            <h2 class="panel-heading q-ma-none">{{ t('server') }}</h2>
-            <q-badge outline :color="connected ? 'positive' : state === 'connecting' ? 'primary' : 'grey-6'" :label="t(state)" />
+  <q-page padding class="column no-wrap">
+    <div class="device-page col">
+      <div class="device-stack">
+        <q-card flat bordered>
+          <q-card-section class="row justify-between items-center">
+            <h2 class="text-h6 q-ma-none">{{ t('server') }}</h2>
+            <q-badge :color="connected ? 'positive' : state === 'connecting' ? 'primary' : 'grey-6'" :label="t(state)" />
           </q-card-section>
-          <q-separator inset />
-          <q-form class="panel-body q-gutter-y-md" @submit="connect">
+          <q-separator />
+          <q-form class="q-pa-md q-gutter-y-md" @submit="connect">
             <div class="field-grid">
               <q-select v-model="config.scheme" :options="[{ value: 'ws', label: 'ws://' }, { value: 'wss', label: 'wss://' }]"
-                map-options emit-value outlined dense :label="t('protocol')" :disable="state !== 'idle'" />
-              <q-input v-model="config.host" outlined dense :label="t('host')" :disable="state !== 'idle'" />
-              <q-input v-model.number="config.port" outlined dense type="number" min="1" max="65535" :label="t('port')" :disable="state !== 'idle'" />
-              <q-input v-model="config.path" outlined dense :label="t('path')" :disable="state !== 'idle'" />
+                map-options emit-value dense :label="t('protocol')" :disable="state !== 'idle'" />
+              <q-input v-model="config.host" dense :label="t('host')" :disable="state !== 'idle'" />
+              <q-input v-model.number="config.port" dense type="number" min="1" max="65535" :label="t('port')" :disable="state !== 'idle'" />
+              <q-input v-model="config.path" dense :label="t('path')" :disable="state !== 'idle'" />
             </div>
-            <q-banner dense rounded style="background: var(--app-subtle)">
-              <span class="app-muted q-mr-sm">{{ t('resolvedUrl') }}</span><strong class="mono" style="overflow-wrap: anywhere">{{ address || '—' }}</strong>
+            <q-banner dense>
+              <span class="text-caption q-mr-sm">{{ t('resolvedUrl') }}</span><strong class="log-content">{{ address || '—' }}</strong>
             </q-banner>
             <div class="row q-gutter-sm">
-              <q-btn unelevated no-caps color="primary" icon="o_link" type="submit" :label="t('connect')" :loading="state === 'connecting'" :disable="connected" />
-              <q-btn outline no-caps :label="t('disconnect')" :disable="state === 'idle'" @click="disconnect" />
+              <q-btn no-caps color="primary" icon="link" type="submit" :label="t('connect')" :loading="state === 'connecting'" :disable="connected" />
+              <q-btn flat no-caps :label="t('disconnect')" :disable="state === 'idle'" @click="disconnect" />
             </div>
           </q-form>
         </q-card>
-        <q-card flat bordered class="panel panel-section">
-          <q-card-section class="panel-body"><h2 class="panel-heading q-ma-none">{{ t('sendSettings') }}</h2></q-card-section>
-          <q-separator inset />
-          <q-card-section class="panel-body panel-section col q-gutter-y-sm">
-            <q-input v-model="payload" outlined type="textarea" class="mono flex-input" input-style="min-height: 125px"
+        <q-card flat bordered>
+          <q-card-section><h2 class="text-h6 q-ma-none">{{ t('sendSettings') }}</h2></q-card-section>
+          <q-separator />
+          <q-card-section class="q-gutter-y-sm">
+            <q-input v-model="payload" type="textarea" rows="6"
               :placeholder="t('wsPayload')" :aria-label="t('wsPayload')" />
             <div class="row items-center q-gutter-sm">
               <q-toggle v-model="timed" :label="t('timedSend')" :disable="!connected" />
-              <q-input v-model.number="config.seconds" outlined dense type="number" min="1" :suffix="t('seconds')"
+              <q-input v-model.number="config.seconds" dense type="number" min="1" :suffix="t('seconds')"
                 :aria-label="t('timedSend')" style="width: 75px" />
               <q-space />
-              <q-btn unelevated no-caps color="primary" icon="o_send" :label="t('send')" :disable="!connected || !payload" @click="send" />
+              <q-btn no-caps color="primary" icon="send" :label="t('send')" :disable="!connected || !payload" @click="send" />
             </div>
           </q-card-section>
         </q-card>
       </div>
-      <div class="panel-stack ws-right">
-        <q-card flat bordered class="panel panel-section">
-          <q-card-section class="panel-body row items-center justify-between q-gutter-y-sm">
-            <h2 class="panel-heading q-ma-none">{{ t('messages') }}</h2>
+      <div class="device-stack log-stack">
+        <q-card flat bordered class="column no-wrap">
+          <q-card-section class="row items-center justify-between q-gutter-y-sm">
+            <h2 class="text-h6 q-ma-none">{{ t('messages') }}</h2>
             <div class="row items-center q-gutter-sm">
               <q-checkbox v-model="config.json" dense :label="t('jsonDecode')" />
               <q-checkbox v-model="clearOnReceive" dense :label="t('clearOnReceive')" />
               <q-checkbox v-model="paused" dense :label="t('pauseReceive')" />
-              <q-btn flat dense no-caps icon="o_delete" :label="t('clearMessages')" @click="messages.lines.value = []" />
+              <q-btn flat dense no-caps icon="delete" :label="t('clearMessages')" @click="messages.lines.value = []" />
             </div>
           </q-card-section>
-          <q-separator inset />
-          <q-card-section class="panel-body panel-section col">
-            <div ref="chatBox" class="message-box col mono" role="log" :aria-label="t('messages')">
-              <div v-if="!messages.lines.value.length" class="app-muted">{{ t('noMessages') }}</div>
-              <pre v-else class="log-content">{{ messages.log.value }}</pre>
-            </div>
+          <q-separator />
+          <q-card-section class="col column no-wrap">
+            <q-scroll-area ref="chatBox" class="col device-log" role="log" :aria-label="t('messages')">
+              <div v-if="!messages.lines.value.length" class="text-caption">{{ t('noMessages') }}</div>
+              <pre v-else class="log-content q-ma-none">{{ messages.log.value }}</pre>
+            </q-scroll-area>
           </q-card-section>
         </q-card>
-        <q-card flat bordered class="panel panel-section">
-          <q-card-section class="panel-body"><h2 class="panel-heading q-ma-none">{{ t('debug') }}</h2></q-card-section>
-          <q-separator inset />
-          <q-card-section class="panel-body panel-section col">
-            <div ref="debugBox" class="message-box col mono" role="log" :aria-label="t('debug')"><pre class="log-content">{{ debug.log.value }}</pre></div>
+        <q-card flat bordered>
+          <q-card-section><h2 class="text-h6 q-ma-none">{{ t('debug') }}</h2></q-card-section>
+          <q-separator />
+          <q-card-section>
+            <q-scroll-area ref="debugBox" style="height: 120px" role="log" :aria-label="t('debug')"><pre class="log-content q-ma-none">{{ debug.log.value }}</pre></q-scroll-area>
           </q-card-section>
         </q-card>
       </div>
     </div>
   </q-page>
 </template>
-
-<style scoped>
-.ws-left { grid-template-rows: auto minmax(245px, 1fr); }
-.ws-right { grid-template-rows: minmax(240px, 1fr) minmax(164px, .39fr); }
-.message-box { contain: size; min-height: 92px; }
-</style>

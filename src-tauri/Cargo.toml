@@ -1,6 +1,5 @@
 [package]
 name = "tauri-vue"
-version = "0.1.0"
 description = "Desktop device console"
 authors = ["autumn"]
 edition = "2024"
