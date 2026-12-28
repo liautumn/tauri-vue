@@ -1,10 +1,18 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
+  "description": "Desktop features available to the main application window",
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "opener:default"
+    "core:window:allow-set-title",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://github.com/liautumn/tauri-vue/**" }]
+    },
+    "notification:default",
+    "process:allow-restart",
+    "updater:default",
+    "websocket:default"
   ]
 }
