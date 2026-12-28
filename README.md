@@ -33,9 +33,82 @@ SQLite 示例在应用数据目录的 `database/app.sqlite3` 中保存记录。�
 
 ## 发布与更新
 
-更新源使用当前仓库 `liautumn/tauri-vue` 的 GitHub Releases。请将 Tauri 更新签名公钥设为仓库变量 `TAURI_UPDATER_PUBLIC_KEY`，私钥及其口令分别存入 Actions Secrets `TAURI_SIGNING_PRIVATE_KEY` 与 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。公钥是密钥文件的内容。更新安装包须由同一把私钥签名。
+更新源使用 `liautumn/tauri-vue` 的 GitHub Releases。各版本的变化记录在[更新日志](CHANGELOG.md)。
 
-发布时只需更新 `package.json` 的 `version`，然后推送匹配的 `v<版本>` 标签。应用界面、Tauri 打包和发布工作流都读取这个版本。发布工作流生成安装包、签名和 `latest.json`，并上传到 GitHub Releases 草稿。确认各平台构建成功后发布草稿。日常开发构建可以检查更新日志，签名更新流程使用发布构建。
+### 配置签名
+
+首次配置时，在项目根目录生成 Tauri 更新签名密钥。已经发布支持更新的版本时，继续使用原来的密钥对。
+
+```sh
+mkdir -p ~/.tauri
+pnpm tauri signer generate -w ~/.tauri/tauri-vue.key
+```
+
+在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中设置以下值。
+
+| 类型 | 名称 | 内容 |
+| --- | --- | --- |
+| Variable | `TAURI_UPDATER_PUBLIC_KEY` | `.key.pub` 文件的完整内容 |
+| Secret | `TAURI_SIGNING_PRIVATE_KEY` | `.key` 文件的完整内容 |
+| Secret | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | 私钥口令（如果设置了口令） |
+
+### 配置 HTTPS 推送凭据
+
+1. 在 GitHub 账号的 **Settings → Developer settings → Personal access tokens → Fine-grained tokens** 中点击 **Generate new token**。
+2. **Resource owner** 选 `liautumn`，**Repository access** 选 **Only select repositories**，再选 `tauri-vue`。在 **Repository permissions** 中把 **Contents** 设为 **Read and write**。
+3. 推送提示 `Username` 时输入 `liautumn`。提示 `Password` 时粘贴个人访问令牌（PAT）并回车。终端粘贴时不会显示字符。令牌只在终端提示处输入。
+
+### 推送已有标签
+
+例如本地已有 `v0.1.0`，先检查标签所指提交的 `package.json`，确认 `version` 为 `0.1.0`。
+
+```sh
+git show v0.1.0:package.json
+```
+
+确认后直接推送标签。遇到 `Invalid username or token` 时，按上节配置令牌，再运行这条命令。
+
+```sh
+git -c credential.username=liautumn push origin v0.1.0
+```
+
+### 发布新版本
+
+以发布 `0.1.1` 为例，先在 `main` 提交本次要发布的功能改动，再把 `package.json` 的 `version` 改为 `0.1.1`，并在 `CHANGELOG.md` 添加对应条目。应用界面、安装包和工作流都读取 `package.json` 的版本。
+
+创建标签前，可以检查本地和远端是否已存在同名标签。如果已有标签，先按上节检查它指向的版本。如果版本不匹配，请换一个未使用的版本号，并同步修改版本号、更新日志和下面命令里的标签。
+
+```sh
+git tag --list v0.1.1
+git ls-remote --tags origin refs/tags/v0.1.1
+```
+
+```sh
+git add package.json CHANGELOG.md
+git diff --cached --stat
+git commit -m "Release v0.1.1" &&
+git -c credential.username=liautumn push origin main &&
+git tag -a v0.1.1 -m "Release v0.1.1" &&
+git -c credential.username=liautumn push origin v0.1.1
+```
+
+### 检查构建和发布草稿
+
+1. 推送标签后，在 GitHub 仓库的 **Actions → Desktop release** 打开对应版本的运行记录，确认 Linux、macOS 和 Windows 构建都成功。
+2. 到 **Releases** 打开该版本的草稿，检查安装包、签名和 `latest.json`。
+3. 将 `CHANGELOG.md` 中对应版本的条目复制到 Release 正文，再点击 **Publish release**。已安装的旧版本可以在发布后发现更新，应用内的「更新日志」也从这里读取。
+
+Linux x86_64 发布 DEB 和 RPM，macOS 分别发布 Apple Silicon 和 Intel 版本，Windows x86_64 发布 NSIS 安装版和独立运行版。
+
+### 本地打包和应用内更新
+
+在 macOS 本地打包 `.app` 和 `.dmg` 用于试装，产物位于 `src-tauri/target/release/bundle/`。
+
+```sh
+pnpm tauri build --bundles app,dmg
+```
+
+使用 GitHub 发布的安装版时，在 **设置 → 关于** 依次点击 **检查更新 → 下载 → 安装**。「自动更新」开启后会定期检查并通知，发现新版后可在界面下载安装。Windows 独立运行版通过下载新版 `.exe` 手动更新。
 
 ## 图标
 
