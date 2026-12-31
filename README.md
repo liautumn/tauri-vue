@@ -45,7 +45,7 @@ SQLite 数据库位于应用数据目录 `database/app.sqlite3`，日志位于�
 
 ## 发布
 
-发布流水线位于 `.github/workflows/release.yml`，推送 `v*` 标签后自动构建 macOS、Linux、Windows 安装包并创建 Draft Release。
+发布流水线位于 `.github/workflows/release.yml`，推送 `v*` 标签后自动构建 macOS、Linux、Windows 安装包并创建已发布的 GitHub Release；发布时由 `scripts/release-notes.mjs` 从 `CHANGELOG.md` 提取当前版本章节写入 Release 正文。
 
 ### 首次配置
 
@@ -87,11 +87,12 @@ git push origin v0.1.1
 ```
 
 4. 打开 GitHub **Actions → Desktop release**，等待矩阵构建完成：macOS 的 `app,dmg`、Linux 的 `deb,rpm`、Windows 的 `nsis` 安装包和独立可执行文件。
-5. 打开 GitHub **Releases** 中对应的 Draft，检查安装包、签名文件和 `latest.json`，然后点击 **Publish release**。发布后已安装的旧版本才能在 **设置 → 关于** 中检查到更新。
+5. 流水线会把 `CHANGELOG.md` 中当前版本章节写入 Release 正文并直接创建已发布 Release，无需手动 Publish。可到 **Releases** 检查安装包、签名文件和 `latest.json`；发布完成后已安装的旧版本即可在 **设置 → 关于** 中检查到更新，并在「更新日志」中看到该正文内容。
 
 注意：
 
 - 标签必须严格等于 `v` + `package.json` 中的 `version`，否则流水线报错 `Tag and app version differ`。
+- `CHANGELOG.md` 必须包含与 `package.json` 版本对应的 `## 版本号` 章节（如 `## 0.1.1`），否则流水线读取更新日志失败。
 - `TAURI_UPDATER_PUBLIC_KEY`、`TAURI_SIGNING_PRIVATE_KEY` 等未配置时流水线会失败。
 - Windows 独立运行版需要下载新版可执行文件手动替换；安装版支持应用内自动更新。
 

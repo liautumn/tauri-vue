@@ -34,6 +34,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
       - run: pnpm install --frozen-lockfile
+      - name: Read release notes from CHANGELOG.md
+        id: changelog
+        run: node scripts/release-notes.mjs
       - name: Configure signed updates
         env:
           UPDATER_PUBLIC_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
@@ -48,8 +51,9 @@ jobs:
           args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config release.config.json
           tagName: ${{ github.ref_name }}
           releaseName: Tauri Vue ${{ github.ref_name }}
-          releaseDraft: true
-          generateReleaseNotes: true
+          releaseBody: ${{ steps.changelog.outputs.releaseBody }}
+          releaseDraft: false
+          generateReleaseNotes: false
           uploadUpdaterJson: true
       - name: Upload standalone Windows executable
         if: runner.os == 'Windows'
