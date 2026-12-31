@@ -26,6 +26,7 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 - `.env`：应用名称、默认语言、GitHub 仓库。
 - `.env.development` / `.env.test` / `.env.production`：API 地址 `VITE_API_BASE`、官网地址 `VITE_OFFICIAL_URL`；测试和生产环境还可配置更新检查延迟 `VITE_UPDATE_STARTUP_DELAY` 和自动重启延迟 `VITE_UPDATE_RESTART_DELAY`（单位秒，默认 10 / 30）。
 - 自动更新使用 Tauri 官方 `tauri-plugin-updater`，更新源和公钥配置在 `src-tauri/tauri.conf.json`，更新清单为 GitHub Releases 的 `latest.json`。
+- 更新日志优先读取 GitHub Releases API；API 限流或请求失败时回退读取仓库 `CHANGELOG.md`。
 
 ## 项目结构
 
