@@ -13,9 +13,10 @@ jobs:
       matrix:
         include:
           - { os: macos-15, target: aarch64-apple-darwin, bundles: "app,dmg" }
-          - { os: macos-15, target: x86_64-apple-darwin, bundles: "app,dmg" }
-          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: "deb,rpm" }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, bundles: "nsis" }
+          # 暂时只发布 Apple Silicon macOS，需要时恢复以下三行
+          # - { os: macos-15, target: x86_64-apple-darwin, bundles: "app,dmg" }
+          # - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: "deb,rpm" }
+          # - { os: windows-latest, target: x86_64-pc-windows-msvc, bundles: "nsis" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -55,14 +56,15 @@ jobs:
           releaseDraft: false
           generateReleaseNotes: false
           uploadUpdaterJson: true
-      - name: Upload standalone Windows executable
-        if: runner.os == 'Windows'
-        uses: tauri-apps/tauri-action@v1
-        env:
-          CARGO_TARGET_DIR: ${{ runner.temp }}/tauri-standalone
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          args: --target ${{ matrix.target }} --no-bundle
-          releaseId: ${{ steps.release.outputs.releaseId }}
-          uploadUpdaterJson: false
-          uploadPlainBinary: true
+      # 暂时只发布 macOS；恢复 Windows 矩阵后取消注释
+      # - name: Upload standalone Windows executable
+      #   if: runner.os == 'Windows'
+      #   uses: tauri-apps/tauri-action@v1
+      #   env:
+      #     CARGO_TARGET_DIR: ${{ runner.temp }}/tauri-standalone
+      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #   with:
+      #     args: --target ${{ matrix.target }} --no-bundle
+      #     releaseId: ${{ steps.release.outputs.releaseId }}
+      #     uploadUpdaterJson: false
+      #     uploadPlainBinary: true
