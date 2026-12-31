@@ -41,6 +41,7 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 | `src/utils/logger.ts` | Tauri 日志，通过 Rust `app_log` 按日期写入日志目录 |
 | `src-tauri` | Rust 后端命令、插件权限与 Tauri 配置 |
 | `.github/workflows/release.yml` | macOS 构建与 GitHub Releases 发布流水线 |
+| `.github/workflows/repair-updater-json.yml` | 手动修复已发布版本的 `latest.json` 下载地址 |
 
 SQLite 数据库位于应用数据目录 `database/app.sqlite3`，日志位于应用日志目录 `YYYY-MM-DD.log`，MQTT 密码仅保存在当前页面内存中。
 
@@ -94,6 +95,7 @@ git push origin v0.1.1
 
 - 标签必须严格等于 `v` + `package.json` 中的 `version`，否则流水线报错 `Tag and app version differ`。
 - `CHANGELOG.md` 必须包含与 `package.json` 版本对应的 `## 版本号` 章节（如 `## 0.1.1`），否则流水线读取更新日志失败。
+- 流水线在构建结束后会把 `latest.json` 中的 `api.github.com` 资产地址改写为 GitHub Releases 直链，避免匿名 API 限流导致更新下载 403。已发布版本可手动运行 **Repair updater manifest** 工作流修复。
 - `TAURI_UPDATER_PUBLIC_KEY`、`TAURI_SIGNING_PRIVATE_KEY` 等未配置时流水线会失败。
 - 当前只构建 Apple Silicon macOS（`aarch64-apple-darwin`）；需要 Intel macOS、Linux 或 Windows 时再恢复对应的矩阵项。
 

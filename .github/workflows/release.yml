@@ -68,3 +68,18 @@ jobs:
       #     releaseId: ${{ steps.release.outputs.releaseId }}
       #     uploadUpdaterJson: false
       #     uploadPlainBinary: true
+
+  finalize:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Use direct release asset URLs in latest.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/rewrite-latest-json.mjs

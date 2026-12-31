@@ -1,0 +1,25 @@
+name: Repair updater manifest
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to repair, e.g. v0.1.1"
+        required: true
+        type: string
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Use direct release asset URLs in latest.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_TAG: ${{ inputs.tag }}
+        run: node scripts/rewrite-latest-json.mjs "$TARGET_TAG"
