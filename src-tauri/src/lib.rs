@@ -20,7 +20,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            activity::app_activity,
+            activity::app_log,
             activity::desktop_target,
             activity::updater_configured,
             database::sqlite_users,

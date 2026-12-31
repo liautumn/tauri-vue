@@ -1,74 +1,225 @@
 <script setup lang="ts">
-import { computed, ref, version } from "vue";
-import { useQuasar } from "quasar";
+import { computed, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { ElMessage } from "element-plus";
+import { version as vueVersion } from "vue";
+import { version as elementVersion } from "element-plus";
 import { getTauriVersion } from "@tauri-apps/api/app";
-import { demos } from "../router";
-import { desktop, errorMessage } from "../services/desktop";
-import { useNotifications } from "../stores/notifications";
+import { Bell, Coin, Connection, Document, Guide, Refresh, Setting } from "@element-plus/icons-vue";
+import { useNotificationStore } from "../stores/notification";
+import { desktop } from "../services/desktop";
+import { createLogger } from "../utils/logger";
 
+defineOptions({ name: "home" });
+
+const log = createLogger("home-page");
 const { t } = useI18n();
-const q = useQuasar();
-const notifications = useNotifications();
+const notificationStore = useNotificationStore();
+
 const tauriVersion = ref("2");
-const sending = ref(false);
-if (desktop) void getTauriVersion().then((value) => { tauriVersion.value = value; }).catch(() => undefined);
-const stats = computed(() => [
-  ["tauriVersion", tauriVersion.value], ["vueVersion", version],
-  ["quasarVersion", q.version], ["demoCount", demos.length],
-]);
-const features = [
-  ["routing", "routingDescription", "alt_route"],
-  ["settings", "appearanceDescription", "settings"],
-  ["autoUpdate", "updateDescription", "sync"],
-  ["logs", "logsDescription", "description"],
-  ["device", "deviceDescription", "link"],
-  ["storage", "storageDescription", "storage"],
-];
-async function sendTest() {
-  sending.value = true;
-  try {
-    const allowed = await notifications.send(t("testTitle"), t("testBody"));
-    q.notify({ message: t(allowed ? "testBody" : "notificationPermission"), color: allowed ? "positive" : "warning" });
-  } catch (error) {
-    q.notify({ message: errorMessage(error), color: "negative" });
-  } finally { sending.value = false; }
+if (desktop) {
+  void getTauriVersion()
+    .then((value) => {
+      tauriVersion.value = value;
+    })
+    .catch((error) => log.warn("Failed to read Tauri version", error));
 }
+
+// 延迟发送，便于切换到其他窗口测试后台系统通知
+const TEST_MESSAGE_DELAY = 3000;
+const testMessagePending = ref(false);
+let testMessageTimer: number | undefined;
+const sendTestMessage = () => {
+  if (testMessagePending.value) return;
+  testMessagePending.value = true;
+  log.info("Test notification scheduled", { delayMs: TEST_MESSAGE_DELAY });
+  ElMessage.info(t("home.testScheduled"));
+  testMessageTimer = window.setTimeout(() => {
+    testMessagePending.value = false;
+    notificationStore.push(t("home.testNotificationTitle"), t("home.testNotificationBody"));
+  }, TEST_MESSAGE_DELAY);
+};
+onUnmounted(() => {
+  if (testMessageTimer !== undefined) window.clearTimeout(testMessageTimer);
+});
+
+const stats = computed(
+  () =>
+    [
+      { value: tauriVersion.value, labelKey: "home.stats.tauri" },
+      { value: vueVersion, labelKey: "home.stats.vue" },
+      { value: elementVersion, labelKey: "home.stats.elementPlus" },
+      { value: "4", labelKey: "home.stats.demos" },
+    ] as const,
+);
+
+const features = [
+  { icon: Guide, titleKey: "home.features.routing.title", descriptionKey: "home.features.routing.description" },
+  { icon: Setting, titleKey: "home.features.settings.title", descriptionKey: "home.features.settings.description" },
+  { icon: Refresh, titleKey: "home.features.updater.title", descriptionKey: "home.features.updater.description" },
+  { icon: Document, titleKey: "home.features.logging.title", descriptionKey: "home.features.logging.description" },
+  { icon: Connection, titleKey: "home.features.device.title", descriptionKey: "home.features.device.description" },
+  { icon: Coin, titleKey: "home.features.storage.title", descriptionKey: "home.features.storage.description" },
+] as const;
 </script>
 
 <template>
-  <q-page padding>
-    <q-card flat bordered>
-      <q-card-section>
-        <h1 class="text-h5 q-ma-none">Tauri + Vite + Vue</h1>
-        <p class="q-mt-sm q-mb-none">{{ t('homeDescription') }}</p>
-      </q-card-section>
-      <q-card-actions>
-        <q-btn no-caps color="primary" icon="notifications" :label="t('testMessage')" :loading="sending" @click="sendTest" />
-      </q-card-actions>
-    </q-card>
-    <div class="row q-col-gutter-md q-mt-none">
-      <div v-for="[label, value] in stats" :key="label" class="col-6 col-md-3">
-        <q-card flat bordered class="fit">
-          <q-card-section>
-            <div class="text-h6">{{ value }}</div>
-            <div class="text-caption">{{ t(String(label)) }}</div>
-          </q-card-section>
-        </q-card>
+  <div class="page workspace-page home-page">
+    <div class="bento-grid">
+      <section class="hero">
+        <div class="hero-inner">
+          <h1>{{ t("home.title") }}</h1>
+          <p class="hero-text">{{ t("home.description") }}</p>
+          <div class="hero-actions">
+            <el-button type="primary" :icon="Bell" :loading="testMessagePending" @click="sendTestMessage">
+              {{ t("home.testMessage") }}
+            </el-button>
+          </div>
+        </div>
+      </section>
+
+      <div v-for="stat in stats" :key="stat.labelKey" class="home-card stat-card">
+        <strong>{{ stat.value }}</strong>
+        <span>{{ t(stat.labelKey) }}</span>
       </div>
+
+      <article v-for="feature in features" :key="feature.titleKey" class="home-card feature-card">
+        <div class="feature-icon">
+          <el-icon><component :is="feature.icon" /></el-icon>
+        </div>
+        <h3>{{ t(feature.titleKey) }}</h3>
+        <p>{{ t(feature.descriptionKey) }}</p>
+      </article>
     </div>
-    <div class="row q-col-gutter-md q-mt-none">
-      <div v-for="[label, description, icon] in features" :key="label" class="col-12 col-sm-6 col-lg-4">
-        <q-card flat bordered class="fit">
-          <q-item>
-            <q-item-section avatar><q-icon :name="icon" color="primary" /></q-item-section>
-            <q-item-section>
-              <q-item-label>{{ t(label) }}</q-item-label>
-              <q-item-label caption>{{ t(description) }}</q-item-label>
-            </q-item-section>
-          </q-item>
-        </q-card>
-      </div>
-    </div>
-  </q-page>
+  </div>
 </template>
+
+<style scoped>
+.bento-grid {
+  --row-hero: 1.4fr;
+  --row-stats: 1fr;
+  --row-features: 1.6fr;
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: var(--row-hero) var(--row-stats) var(--row-features) var(--row-features);
+  gap: 16px;
+  min-width: 0;
+}
+
+.hero {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px;
+  border: 1px solid var(--el-color-primary-light-7);
+  border-radius: 12px;
+  background: var(--el-color-primary-light-9);
+  box-shadow: var(--el-box-shadow);
+}
+
+.hero-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hero h1 {
+  font-size: calc(24px * var(--app-font-scale));
+  margin: 0;
+}
+
+.hero-text {
+  margin: 0;
+}
+
+.hero-actions {
+  margin-top: 8px;
+}
+
+.home-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
+  background: var(--el-bg-color);
+  box-shadow: var(--el-box-shadow-light);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.home-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--el-box-shadow);
+}
+
+.stat-card {
+  grid-column: span 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.stat-card strong {
+  font-size: calc(20px * var(--app-font-scale));
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.stat-card span {
+  font-size: calc(13px * var(--app-font-scale));
+  font-weight: 500;
+  color: var(--el-text-color-regular);
+}
+
+.feature-card {
+  grid-column: span 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.feature-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+  font-size: calc(17px * var(--app-font-scale));
+}
+
+.feature-card h3 {
+  font-size: calc(14px * var(--app-font-scale));
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.feature-card p {
+  margin: 0;
+  font-size: calc(12.5px * var(--app-font-scale));
+  line-height: 1.55;
+  color: var(--el-text-color-secondary);
+}
+
+@media (max-width: 760px) {
+  .bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
+
+  .hero,
+  .feature-card {
+    grid-column: 1 / -1;
+  }
+
+  .stat-card {
+    grid-column: span 1;
+  }
+}
+</style>

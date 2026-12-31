@@ -38,7 +38,7 @@ jobs:
         env:
           UPDATER_PUBLIC_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
         run: node --input-type=commonjs -e "const fs = require('node:fs'); const { version } = require('./package.json'); if (process.env.GITHUB_REF_NAME !== 'v' + version) throw Error('Tag and app version differ'); const pubkey = process.env.UPDATER_PUBLIC_KEY?.trim(); if (!pubkey) throw Error('TAURI_UPDATER_PUBLIC_KEY is required'); fs.writeFileSync('release.config.json', JSON.stringify({ bundle:{ createUpdaterArtifacts:true }, plugins:{ updater:{ pubkey } } }));"
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v1
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -50,15 +50,15 @@ jobs:
           releaseName: Tauri Vue ${{ github.ref_name }}
           releaseDraft: true
           generateReleaseNotes: true
-          includeUpdaterJson: true
+          uploadUpdaterJson: true
       - name: Upload standalone Windows executable
         if: runner.os == 'Windows'
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@v1
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/tauri-standalone
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           args: --target ${{ matrix.target }} --no-bundle
           releaseId: ${{ steps.release.outputs.releaseId }}
-          includeUpdaterJson: false
+          uploadUpdaterJson: false
           uploadPlainBinary: true

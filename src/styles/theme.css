@@ -1,0 +1,217 @@
+:root {
+    color-scheme: light;
+    font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --app-font-scale: 1;
+    --el-font-size-extra-large: calc(20px * var(--app-font-scale));
+    --el-font-size-large: calc(18px * var(--app-font-scale));
+    --el-font-size-medium: calc(16px * var(--app-font-scale));
+    --el-font-size-base: calc(14px * var(--app-font-scale));
+    --el-font-size-small: calc(13px * var(--app-font-scale));
+    --el-font-size-extra-small: calc(12px * var(--app-font-scale));
+    --el-color-primary-rgb: 0, 107, 230;
+    --el-color-primary: #006be6;
+    --el-color-primary-light-3: #4d97ee;
+    --el-color-primary-light-5: #80b5f3;
+    --el-color-primary-light-7: #b3d3f8;
+    --el-color-primary-light-8: #cce1fa;
+    --el-color-primary-light-9: #e6f0fd;
+    --el-color-primary-dark-2: #0056b8;
+    --bg-color: var(--el-bg-color-page);
+    --text-color: var(--el-text-color-primary);
+    --app-header: var(--el-bg-color);
+    --app-surface: var(--el-bg-color);
+    --app-border: var(--el-border-color-light);
+    --app-text-secondary: var(--el-text-color-secondary);
+}
+
+html[data-theme='dark'] {
+    color-scheme: dark;
+}
+
+html.dark {
+    --el-color-primary-rgb: 0, 107, 230;
+    --el-color-primary: #006be6;
+    --el-color-primary-light-3: #0651a7;
+    --el-color-primary-light-5: #0a407d;
+    --el-color-primary-light-7: #0e2e53;
+    --el-color-primary-light-8: #10253e;
+    --el-color-primary-light-9: #121d29;
+    --el-color-primary-dark-2: #3389eb;
+}
+
+.el-dialog {
+    --el-dialog-border-radius: 8px;
+}
+
+html,
+body,
+#app {
+    min-height: 100%;
+    margin: 0;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-size: calc(14px * var(--app-font-scale));
+    line-height: 1.5;
+}
+
+.startup {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: Canvas;
+    color-scheme: light dark;
+}
+
+.workspace-page {
+    min-width: 0;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+}
+
+.workspace-section {
+    min-width: 0;
+    padding: 18px 20px;
+    border: 1px solid var(--app-border);
+    border-radius: 4px;
+    background: var(--app-surface);
+}
+
+.workspace-section > .el-divider {
+    margin: 14px 0 18px;
+}
+
+.workspace-section > :first-child {
+    margin-bottom: 0;
+}
+
+.workspace-page .panel-title,
+.workspace-page .card-title {
+    font-size: calc(15px * var(--app-font-scale));
+    font-weight: 600;
+    line-height: 24px;
+}
+
+.workspace-page .panel-title-row,
+.workspace-page .panel-card__header,
+.workspace-page .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    min-height: 32px;
+}
+
+.workspace-page .panel-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.workspace-page .el-segmented {
+    align-self: flex-start;
+    flex: 0 0 auto;
+    width: fit-content;
+    max-width: 100%;
+}
+
+.workspace-page .el-segmented__item {
+    min-width: 80px;
+}
+
+.workspace-page .panel-stack > .el-button {
+    align-self: flex-start;
+}
+
+.workspace-page .el-form-item {
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.workspace-page .el-form-item__label {
+    color: var(--app-text-secondary);
+    font-size: calc(13px * var(--app-font-scale));
+    line-height: 20px;
+    margin-bottom: 6px;
+    padding: 0;
+}
+
+.workspace-page .el-input-number {
+    width: 144px;
+    max-width: 100%;
+}
+
+.workspace-page .action-buttons,
+.workspace-page .actions,
+.workspace-page .log-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-start;
+}
+
+.workspace-page .el-button + .el-button,
+.workspace-page .el-button + .el-tooltip__trigger,
+.table-toolbar-actions .el-button + .el-button,
+.table-actions .el-button + .el-button {
+    margin-left: 0;
+}
+
+.workspace-page .muted-text,
+.workspace-page .muted {
+    color: var(--app-text-secondary);
+    font-size: calc(13px * var(--app-font-scale));
+    overflow-wrap: anywhere;
+}
+
+.workspace-page code,
+.workspace-page textarea {
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    overflow-wrap: anywhere;
+}
+
+.workspace-page .log-textarea {
+    display: flex;
+    flex: 1;
+    min-height: 220px;
+}
+
+.workspace-page .log-textarea textarea {
+    height: 100%;
+    line-height: 1.65;
+    padding: 12px;
+}
+
+.workspace-page .el-textarea,
+.workspace-page .el-table,
+.workspace-page .el-form-item__content {
+    min-width: 0;
+}
+
+.workspace-page .el-alert__content {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    .workspace-section {
+        padding: 16px;
+    }
+
+    .el-dialog:not(.is-fullscreen) {
+        max-width: calc(100vw - 24px);
+    }
+}

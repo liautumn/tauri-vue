@@ -5,9 +5,9 @@ use tauri::{AppHandle, Manager};
 #[derive(Default)]
 pub struct ActivityLog(Mutex<()>);
 
-pub fn record(app: &AppHandle, area: &str, action: &str) -> std::io::Result<()> {
-    let _guard = app.state::<ActivityLog>();
-    let _write = _guard
+fn append(app: &AppHandle, line: &str) -> std::io::Result<()> {
+    let guard = app.state::<ActivityLog>();
+    let _write = guard
         .0
         .lock()
         .map_err(|error| std::io::Error::other(error.to_string()))?;
@@ -19,21 +19,53 @@ pub fn record(app: &AppHandle, area: &str, action: &str) -> std::io::Result<()> 
         .create(true)
         .append(true)
         .open(path)?;
-    writeln!(file, "{} [{area}] {action}", now.to_rfc3339())
+    writeln!(file, "{line}")
+}
+
+pub fn record(app: &AppHandle, area: &str, action: &str) -> std::io::Result<()> {
+    let line = format!("{} [{area}] {action}", Local::now().to_rfc3339());
+    append(app, &line)
 }
 
 #[tauri::command]
-pub fn app_activity(app: AppHandle, area: &str, action: &str) -> Result<(), String> {
-    if [area, action].iter().any(|value| {
-        value.is_empty()
-            || value.len() > 80
-            || !value
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b' '))
-    }) {
-        return Err("Invalid activity label".into());
+pub fn app_log(
+    app: AppHandle,
+    level: &str,
+    scope: &str,
+    message: &str,
+    details: Option<serde_json::Value>,
+) -> Result<(), String> {
+    let level = match level {
+        "info" => "INFO",
+        "warn" => "WARN",
+        "error" => "ERROR",
+        _ => return Err("Invalid log level".into()),
+    };
+    let valid_scope = !scope.is_empty()
+        && scope.len() <= 40
+        && scope
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'));
+    if !valid_scope
+        || message.is_empty()
+        || message.len() > 2000
+        || message.bytes().any(|byte| byte < 0x20 || byte == 0x7f)
+    {
+        return Err("Invalid log payload".into());
     }
-    record(&app, area, action).map_err(|error| error.to_string())
+    let suffix = match details {
+        Some(serde_json::Value::Null) | None => String::new(),
+        Some(value) => {
+            let text = value.to_string();
+            let truncated: String = text.chars().take(4000).collect();
+            format!(" {truncated}")
+        }
+    };
+    let line = format!(
+        "{} [{level}] [{scope}] {message}{suffix}",
+        Local::now().to_rfc3339()
+    );
+    append(&app, &line).map_err(|error| error.to_string())
 }
 
 #[tauri::command]

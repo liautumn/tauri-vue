@@ -6,17 +6,23 @@ export interface UserInput {
   age: number;
   email: string;
 }
-export interface UserRow extends UserInput {
+
+export interface UserRow {
   id: number;
+  name: string;
+  age: number;
+  email: string;
   createdAt: string;
   updatedAt: string;
 }
-interface UserPage {
+
+export interface UserPage {
   rows: UserRow[];
   total: number;
   page: number;
 }
-interface UserQuery {
+
+export interface UserQuery {
   keyword: string;
   page: number;
   pageSize: number;

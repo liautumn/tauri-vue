@@ -1,28 +1,50 @@
 import { createRouter, createWebHashHistory } from "vue-router";
-import { useAccessStore } from "../stores/access";
+import { unref } from "vue";
+import { routes } from "./routes";
+import { useUserStore } from "../stores/user";
+import i18n from "../i18n";
+import { createLogger } from "../utils/logger";
 
-export const demos = [
-  { path: "/demos/serial-tcp-demo", title: "serialTcp", icon: "link", component: () => import("../views/demos/TransportView.vue") },
-  { path: "/demos/websocket-demo", title: "websocket", icon: "chat_bubble_outline", component: () => import("../views/demos/WebSocketView.vue") },
-  { path: "/demos/mqtt-demo", title: "mqtt", icon: "send", component: () => import("../views/demos/MqttView.vue") },
-  { path: "/demos/sqlite-demo", title: "sqlite", icon: "storage", component: () => import("../views/demos/SqliteView.vue") },
-] as const;
+const log = createLogger("router");
 
-export const router = createRouter({
+const router = createRouter({
   history: createWebHashHistory(),
-  routes: [
-    { path: "/", alias: "/home", name: "home", component: () => import("../views/HomeView.vue"), meta: { title: "home" } },
-    { path: "/demos", redirect: demos[0].path },
-    ...demos.map((demo) => ({
-      path: demo.path, name: demo.title, component: demo.component,
-      meta: { title: demo.title, section: "demos", permission: demo.title },
-    })),
-    { path: "/:pathMatch(.*)*", component: () => import("../views/NotFoundView.vue"), meta: { title: "notFound" } },
-  ],
-  scrollBehavior: () => ({ top: 0 }),
+  routes,
+  scrollBehavior(_to, _from, savedPosition) {
+    if (savedPosition) return savedPosition;
+    return { left: 0, top: 0 };
+  },
 });
 
-router.beforeEach((route) => {
-  const permission = route.meta.permission;
-  if (typeof permission === "string" && !useAccessStore().permits(permission)) return { name: "home" };
+router.beforeEach((to) => {
+  const titleKey = typeof to.meta?.title === "string" ? to.meta.title : "";
+  document.title = titleKey ? i18n.global.t(titleKey) : "";
+
+  const userStore = useUserStore();
+  const requiresAuth = to.meta?.requiresAuth;
+  const requiredPermissions = [
+    ...(typeof to.meta?.permission === "string" ? [to.meta.permission] : []),
+    ...(Array.isArray(to.meta?.permissions)
+      ? to.meta.permissions.filter((code): code is string => typeof code === "string")
+      : []),
+  ];
+  const token = unref(userStore.token);
+
+  if (requiresAuth && !token) {
+    log.warn("Route requires login, redirecting to home", { path: to.fullPath });
+    return { name: "home" };
+  }
+
+  if (requiredPermissions.length) {
+    const allowed = requiredPermissions.every((code) => userStore.hasPermission(code));
+    if (!allowed) {
+      log.warn("Route permission denied, redirecting to home", {
+        path: to.fullPath,
+        requiredPermissions,
+      });
+      return { name: "home" };
+    }
+  }
 });
+
+export default router;

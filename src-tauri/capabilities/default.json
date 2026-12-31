@@ -5,10 +5,12 @@
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "core:window:allow-set-title",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://github.com/liautumn/tauri-vue/**" }]
+      "allow": [
+        { "url": "https://github.com/liautumn/tauri-vue" },
+        { "url": "https://github.com/liautumn/tauri-vue/**" }
+      ]
     },
     "notification:default",
     "process:allow-restart",

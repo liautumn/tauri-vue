@@ -1,20 +1,50 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
-import { Quasar, Dialog, Notify } from "quasar";
-import "@quasar/extras/material-icons/material-icons.css";
-import "quasar/dist/quasar.prod.css";
-import "./styles/app.css";
+import piniaPersist from "pinia-plugin-persistedstate";
+import ElementPlus from "element-plus";
 import App from "./App.vue";
-import { i18n } from "./i18n";
-import { router } from "./router";
+import router from "./router";
+import i18n from "./i18n";
+import { useLocaleStore } from "./stores/locale";
+import { useThemeStore } from "./stores/theme";
+import { useUserStore } from "./stores/user";
+import permissionDirective from "./directives/permission";
+import log from "./utils/logger";
+import "element-plus/dist/index.css";
+import "element-plus/theme-chalk/dark/css-vars.css";
+import "./styles/theme.css";
 
 const app = createApp(App);
-app.use(createPinia());
+
+log.info("Renderer process bootstrapped");
+
+// 创建 pinia 实例
+const pinia = createPinia();
+// pinia 持久化插件
+pinia.use(piniaPersist);
+
+// 挂载 pinia
+app.use(pinia);
+
+// 挂载国际化
 app.use(i18n);
-app.use(Quasar, {
-  plugins: { Dialog, Notify },
-  config: { dark: "auto" },
-});
+
+// 初始化语言（store 内部会同步 i18n）
+useLocaleStore(pinia);
+
+// 启动时刷新一遍默认权限，避免旧的持久化权限把新菜单过滤掉
+useUserStore(pinia).refreshPermissions();
+
+// 挂载 Element Plus UI（内置文案语言由 App.vue 的 el-config-provider 同步）
+app.use(ElementPlus);
+
+// 指令：权限控制（v-permission）
+app.directive("permission", permissionDirective);
+
+// 初始化主题（跟随系统 / 用户选择）
+useThemeStore(pinia);
+
+// 挂载路由
 app.use(router);
-await router.isReady();
+
 app.mount("#app");

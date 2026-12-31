@@ -1,19 +1,18 @@
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { repositorySlug } from "../config/app";
 
-const repository = "https://github.com/" + repositorySlug;
 export const desktop = isTauri();
+export const repositoryUrl = "https://github.com/" + repositorySlug;
 
-export function recordActivity(area: string, action: string) {
-  if (desktop) void invoke("app_activity", { area, action }).catch(() => undefined);
-}
-
-export function openRepository(path: string) {
-  const url = repository + path;
+export function openExternal(url: string) {
   if (desktop) return openUrl(url);
   window.open(url, "_blank", "noopener,noreferrer");
   return Promise.resolve();
+}
+
+export function openRepository(path: string) {
+  return openExternal(repositoryUrl + path);
 }
 
 export function errorMessage(error: unknown) {
